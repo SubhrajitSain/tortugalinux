@@ -43,10 +43,14 @@ jobs:
       - name: Build TortugaLinux Max ISO
         run: |
           IMAGE_PATH=$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
-          sudo podman run --rm --privileged \
-            --cap-add=SYS_ADMIN \
-            --security-opt label=type:unconfined_t \
+          sudo podman run --rm \
+            --privileged \
+            --pid=host \
+            --network=host \
+            --security-opt seccomp=unconfined \
             --security-opt apparmor=unconfined \
+            --security-opt label=disable \
+            --device /dev/fuse \
             -v ${{ github.workspace }}/config/installer.toml:/config.toml:ro \
             -v ./output-max:/output \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
@@ -71,10 +75,14 @@ jobs:
       - name: Build TortugaLinux Min ISO
         run: |
           IMAGE_PATH=$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
-          sudo podman run --rm --privileged \
-            --cap-add=SYS_ADMIN \
-            --security-opt label=type:unconfined_t \
+          sudo podman run --rm \
+            --privileged \
+            --pid=host \
+            --network=host \
+            --security-opt seccomp=unconfined \
             --security-opt apparmor=unconfined \
+            --security-opt label=disable \
+            --device /dev/fuse \
             -v ${{ github.workspace }}/config/installer.toml:/config.toml:ro \
             -v ./output-min:/output \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
