@@ -15,9 +15,9 @@ RUN dnf install -y chafa NetworkManager libreoffice java-latest-openjdk python3 
 
 RUN mkdir -p /etc/xdg
 
-# [ DISCORD ]
+# [ FLATHUB ]
+RUN mkdir -p /root/.cache/dconf
 RUN flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-RUN flatpak install --system -y flathub com.discordapp.Discord
 
 # [ TURTAGENT ]
 #COPY turtagent/bin/turtagent /usr/bin/turtagent
