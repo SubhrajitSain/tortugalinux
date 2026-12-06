@@ -16,7 +16,6 @@ RUN dnf install -y chafa NetworkManager libreoffice java-latest-openjdk python3 
 RUN mkdir -p /etc/xdg
 
 # [ FLATHUB ]
-RUN mkdir -p /root/.cache/dconf
 RUN flatpak remote-add --system --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
 # [ TURTAGENT ]
