@@ -44,7 +44,9 @@ jobs:
         run: |
           IMAGE_PATH=$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
           sudo podman run --rm --privileged \
+            --cap-add=SYS_ADMIN \
             --security-opt label=type:unconfined_t \
+            --security-opt apparmor=unconfined \
             -v ${{ github.workspace }}/config/installer.toml:/config.toml:ro \
             -v ./output-max:/output \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
@@ -70,7 +72,9 @@ jobs:
         run: |
           IMAGE_PATH=$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
           sudo podman run --rm --privileged \
+            --cap-add=SYS_ADMIN \
             --security-opt label=type:unconfined_t \
+            --security-opt apparmor=unconfined \
             -v ${{ github.workspace }}/config/installer.toml:/config.toml:ro \
             -v ./output-min:/output \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
