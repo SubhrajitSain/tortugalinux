@@ -51,6 +51,7 @@ jobs:
             --security-opt apparmor=unconfined \
             --security-opt label=disable \
             --device /dev/fuse \
+            --userns=host \
             -v ${{ github.workspace }}/config/installer.toml:/config.toml:ro \
             -v ./output-max:/output \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
@@ -83,6 +84,7 @@ jobs:
             --security-opt apparmor=unconfined \
             --security-opt label=disable \
             --device /dev/fuse \
+            --userns=host \
             -v ${{ github.workspace }}/config/installer.toml:/config.toml:ro \
             -v ./output-min:/output \
             -v /var/lib/containers/storage:/var/lib/containers/storage \
