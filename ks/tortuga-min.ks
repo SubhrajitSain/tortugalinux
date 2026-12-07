@@ -1,12 +1,12 @@
 lang en_US.UTF-8
 keyboard us
+network --bootproto=dhcp --hostname=tortuga --onboot=on
 timezone UTC
-authselect select minimal
 selinux --enforcing
 firewall --enabled --service=mdns
 services --enabled=NetworkManager,ModemManager,sddm,bluetooth,cups
 xconfig --startxonboot
-rootpw --lock --iscrypted locked
+rootpw --lock
 shutdown
 
 bootloader --location=mbr
@@ -67,6 +67,20 @@ cat << 'EOF' > /etc/sysconfig/livesys
 livesys_session="plasma"
 EOF
 systemctl enable livesys.service livesys-late.service || true
+
+# Set hostname to tortuga (computer name + network name)
+echo "tortuga" > /etc/hostname
+
+cat << 'EOF' > /etc/hosts
+127.0.0.1   localhost localhost.localdomain tortuga tortuga.localdomain
+::1         localhost localhost.localdomain tortuga tortuga.localdomain
+EOF
+
+if command -v hostnamectl >/dev/null 2>&1; then
+  hostnamectl set-hostname tortuga || true
+fi
+
+systemctl enable avahi-daemon.service systemd-resolved.service 2>/dev/null || true
 
 # 1. Identity (/etc/os-release & /etc/issue)
 cp "$REPO/branding/os-release" /etc/os-release
