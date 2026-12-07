@@ -1,0 +1,162 @@
+name: Build TortugaLinux ISOs
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-iso:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: false
+      matrix:
+        flavor: [ min, max ]
+
+    steps:
+      - name: Checkout Repo
+        uses: actions/checkout@v4
+
+      - name: Free up GitHub runner disk space
+        uses: jlumbroso/free-disk-space@main
+        with:
+          tool-cache: false
+          android: true
+          dotnet: true
+          haskell: true
+          large-packages: true
+          docker-images: true
+          swap-storage: true
+
+      - name: Prepare Loop Devices and Output Directory
+        run: |
+          mkdir -p ./output
+          sudo modprobe loop || true
+          sudo losetup -f || true
+
+      - name: Build TortugaLinux ${{ matrix.flavor }} ISO
+        run: |
+          sudo podman run --rm --privileged \
+            -v /dev:/dev \
+            -v "${{ github.workspace }}:/workspace:Z" \
+            registry.fedoraproject.org/fedora:45 \
+            bash -exc '
+              dnf install -y lorax pykickstart git
+              git clone --depth 1 --branch f45 https://pagure.io/fedora-kickstarts.git /tmp/fedora-kickstarts
+              cp /workspace/ks/*.ks /tmp/fedora-kickstarts/
+              cd /tmp/fedora-kickstarts
+
+              KDE_BASE=$(ls fedora-live-kde*.ks | head -n 1)
+              sed -i "s|fedora-live-kde.ks|$KDE_BASE|g" tortuga-min.ks
+
+              ksflatten -c "tortuga-${{ matrix.flavor }}.ks" -o "/tmp/flat-${{ matrix.flavor }}.ks" --version F45
+
+              setenforce 0 || true
+              livemedia-creator \
+                --ks "/tmp/flat-${{ matrix.flavor }}.ks" \
+                --no-virt \
+                --resultdir /tmp/lmc-out \
+                --project "TortugaLinux-${{ matrix.flavor }}" \
+                --make-iso \
+                --volid "Tortuga-45-${{ matrix.flavor }}" \
+                --iso-only \
+                --iso-name "TortugaLinux-1.0-${{ matrix.flavor }}.iso" \
+                --releasever 45
+
+              cp "/tmp/lmc-out/TortugaLinux-1.0-${{ matrix.flavor }}.iso" /workspace/output/
+            '
+
+      - name: Split ISO if larger than 1.9GB
+        run: |
+          cd ./output
+          ISO_FILE="TortugaLinux-1.0-${{ matrix.flavor }}.iso"
+          SIZE=$(stat -c%s "$ISO_FILE")
+          if [ "$SIZE" -gt 1992294400 ]; then
+            split -b 1900M "$ISO_FILE" "${ISO_FILE}.part-"
+            rm -f "$ISO_FILE"
+          fi
+
+      - name: Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TortugaLinux-${{ matrix.flavor }}-ISO
+          path: ./output/*
+
+  release:
+    needs: build-iso
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Download All Built ISOs
+        uses: actions/download-artifact@v4
+        with:
+          path: ./artifacts
+          merge-multiple: true
+
+      - name: Generate Release Tag
+        run: echo "RELEASE_TAG=$(date +'%Y.%m.%d')-build-${{ github.run_number }}" >> "$GITHUB_ENV"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: TortugaLinux 1.0 (${{ env.RELEASE_TAG }})
+          body: |
+            # TortugaLinux 1.0 — Release `${{ env.RELEASE_TAG }}`
+            
+            ---
+
+            ## 1. Reassemble the ISO (If Split Into `.part-*` Files)
+
+            Our workflow auto-splits ISOs larger than ~1.9 GB into `.part-aa`, `.part-ab`, etc. Download all parts for the flavor you want into the same folder, then combine them into a single `.iso`:
+
+            ### Linux
+            ```bash
+            cat TortugaLinux-1.0-min.iso.part-* > TortugaLinux-1.0-min.iso
+            ```
+            *(Please replace `min` with `max` for the Max ISO.)*
+
+            ### macOS
+            ```zsh
+            cat TortugaLinux-1.0-min.iso.part-* > TortugaLinux-1.0-min.iso
+            ```
+            *(Please replace `min` with `max` for the Max ISO.)*
+
+            ### Windows (Command Prompt)
+            ```cmd
+            copy /b TortugaLinux-1.0-min.iso.part-* TortugaLinux-1.0-min.iso
+            ```
+            *(Please replace `min` with `max` for the Max ISO.)*
+
+            ---
+
+            ## 2. Write or Flash the ISO to a USB Drive or VM
+
+            ### Linux
+            **Flash to a target USB drive (double-check `/dev/sdX` with `lsblk` first so you do not overwrite the wrong disk):**
+            ```bash
+            sudo dd if=TortugaLinux-1.0-min.iso of=/dev/sdX bs=4M status=progress oflag=sync
+            ```
+            Or use a graphical tool like **Fedora Media Writer**, **BalenaEtcher**, or **Ventoy**, or test in **QEMU / VirtualBox / GNOME Boxes**.
+
+            ### Windows
+            1. Flash to a USB drive using **Rufus**, **BalenaEtcher**, or **Fedora Media Writer** (select the reassembled `.iso` file and your USB drive).
+            2. Or boot it directly in a virtual machine using **VirtualBox**, **VMware Workstation**, or **Hyper-V**.
+
+            ### macOS
+            1. Flash to a USB drive using **BalenaEtcher** or **Raspberry Pi Imager** / `dd` (check disk number with `diskutil list` and unmount with `diskutil unmountDisk /dev/diskN` first):
+               ```bash
+               sudo dd if=TortugaLinux-1.0-min.iso of=/dev/rdiskN bs=4m
+               ```
+            2. Or run it in a virtual machine using **UTM**, **VMware Fusion**, **VirtualBox** or your preferred emulator.
+
+            ---
+
+            **Technical Info:** Run `#${{ github.run_number }}` ([Run Log](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})) | *This Release is auto-generated.*
+          files: ./artifacts/*
+          draft: false
+          prerelease: false
