@@ -38,6 +38,7 @@ kernel-modules
 kernel-modules-extra
 grub2-efi-x64
 grub2-efi-x64-cdboot
+grub2-pc-modules
 shim-x64
 efibootmgr
 firefox
