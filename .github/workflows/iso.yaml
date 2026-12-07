@@ -18,6 +18,12 @@ jobs:
       - name: Checkout Repo
         uses: actions/checkout@v4
 
+      - name: Check Image Builder build options
+        run: |
+          sudo podman run --rm \
+            quay.io/centos-bootc/bootc-image-builder:latest \
+            build --help
+
       - name: Free up GitHub runner disk space
         uses: jlumbroso/free-disk-space@main
         with:
@@ -39,12 +45,6 @@ jobs:
           IMAGE_PATH=$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
           sudo podman pull $IMAGE_PATH:max
           sudo podman pull $IMAGE_PATH:installer
-
-      - name: Check Image Builder options (DEBUG)
-        run: |
-          sudo podman run --rm \
-            quay.io/centos-bootc/bootc-image-builder:latest \
-            --help
 
       - name: Build TortugaLinux Max ISO
         run: |
