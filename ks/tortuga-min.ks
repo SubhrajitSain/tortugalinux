@@ -14,6 +14,7 @@ zerombr
 clearpart --all --initlabel
 part / --size=12288 --fstype="ext4"
 
+url --mirrorlist=https://mirrors.fedoraproject.org/mirrorlist?repo=fedora-45&arch=$basearch
 repo --name="fedora" --mirrorlist=https://mirrors.fedoraproject.org/mirrorlist?repo=fedora-45&arch=$basearch
 repo --name="updates" --mirrorlist=https://mirrors.fedoraproject.org/mirrorlist?repo=updates-released-f45&arch=$basearch
 
