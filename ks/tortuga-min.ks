@@ -4,7 +4,7 @@ network --bootproto=dhcp --hostname=tortuga --onboot=on
 timezone UTC
 selinux --enforcing
 firewall --enabled --service=mdns
-services --enabled=NetworkManager,ModemManager,sddm,bluetooth,cups
+services --enabled=NetworkManager,ModemManager,bluetooth,cups
 xconfig --startxonboot
 rootpw --lock
 shutdown
@@ -26,6 +26,9 @@ repo --name="updates" --mirrorlist=https://mirrors.fedoraproject.org/mirrorlist?
 @kde-desktop-environment
 @fonts
 @networkmanager-submodules
+sddm
+plasma-workspace
+plasma-desktop
 anaconda
 anaconda-live
 dracut-live
