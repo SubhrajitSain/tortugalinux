@@ -40,6 +40,12 @@ jobs:
           sudo podman pull $IMAGE_PATH:max
           sudo podman pull $IMAGE_PATH:installer
 
+      - name: Check Image Builder options (DEBUG)
+        run: |
+          sudo podman run --rm \
+            quay.io/centos-bootc/bootc-image-builder:latest \
+            --help
+
       - name: Build TortugaLinux Max ISO
         run: |
           IMAGE_PATH=$(echo "ghcr.io/${{ github.repository }}" | tr '[:upper:]' '[:lower:]')
