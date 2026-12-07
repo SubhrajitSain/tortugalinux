@@ -44,12 +44,11 @@ jobs:
             -v "${{ github.workspace }}:/workspace:Z" \
             registry.fedoraproject.org/fedora:45 \
             bash -exc '
-              dnf install -y lorax pykickstart
+              dnf install -y lorax pykickstart anaconda anaconda-live dracut-live
               cd /workspace/ks
 
               ksflatten -c "tortuga-${{ matrix.flavor }}.ks" -o "/tmp/flat-${{ matrix.flavor }}.ks" --version F45
 
-              setenforce 0 || true
               livemedia-creator \
                 --ks "/tmp/flat-${{ matrix.flavor }}.ks" \
                 --no-virt \
