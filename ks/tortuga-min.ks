@@ -1,6 +1,41 @@
-%include fedora-live-kde.ks
+lang en_US.UTF-8
+keyboard us
+timezone UTC
+authselect select minimal
+selinux --enforcing
+firewall --enabled --service=mdns
+services --enabled=NetworkManager,ModemManager,sddm,bluetooth,cups
+xconfig --startxonboot
+rootpw --lock --iscrypted locked
+shutdown
+
+bootloader --location=mbr
+zerombr
+clearpart --all --initlabel
+part / --size=12288 --fstype="ext4"
+
+repo --name="fedora" --mirrorlist=https://mirrors.fedoraproject.org/mirrorlist?repo=fedora-45&arch=$basearch
+repo --name="updates" --mirrorlist=https://mirrors.fedoraproject.org/mirrorlist?repo=updates-released-f45&arch=$basearch
 
 %packages
+@core
+@standard
+@hardware-support
+@base-x
+@kde-desktop-environment
+@fonts
+@networkmanager-submodules
+anaconda
+anaconda-live
+dracut-live
+livesys-scripts
+kernel
+kernel-modules
+kernel-modules-extra
+grub2-efi-x64
+grub2-efi-x64-cdboot
+shim-x64
+efibootmgr
 firefox
 fastfetch
 htop
@@ -25,6 +60,12 @@ cp /workspace/material-theme.json "$INSTALL_ROOT/tmp/tortuga-repo/" 2>/dev/null 
 
 %post
 REPO="/tmp/tortuga-repo"
+
+# Live CD configuration
+cat << 'EOF' > /etc/sysconfig/livesys
+livesys_session="plasma"
+EOF
+systemctl enable livesys.service livesys-late.service || true
 
 # 1. Identity (/etc/os-release & /etc/issue)
 cp "$REPO/branding/os-release" /etc/os-release
@@ -70,7 +111,7 @@ Engine=KSplashQML
 Theme=org.tortugalinux.desktop
 EOF
 
-# 5. SDDM Theme (branding/sddm — includes tortugalinux.png + background.png)
+# 5. SDDM Theme (branding/sddm)
 mkdir -p /usr/share/sddm/themes/tortugalinux /etc/sddm.conf.d
 cp -r "$REPO/branding/sddm/"* /usr/share/sddm/themes/tortugalinux/
 cp "$REPO/branding/tortugalinux.png" /usr/share/sddm/themes/tortugalinux/tortugalinux.png
@@ -93,18 +134,18 @@ cp "$REPO/branding/wallpaper_min.png" /boot/grub2/themes/tortugalinux/background
 sed -i 's/^GRUB_DISTRIBUTOR=.*/GRUB_DISTRIBUTOR="TortugaLinux"/' /etc/default/grub || echo 'GRUB_DISTRIBUTOR="TortugaLinux"' >> /etc/default/grub
 echo 'GRUB_THEME="/boot/grub2/themes/tortugalinux/theme.txt"' >> /etc/default/grub
 
-# 8. Startup Sound & Autostart (exact path matching config/startup.desktop)
+# 8. Startup Sound & Autostart
 mkdir -p /usr/share/sounds/tortugalinux /etc/xdg/autostart
 cp "$REPO/branding/startup.wav" /usr/share/sounds/tortugalinux/startup.wav
 cp "$REPO/config/startup.desktop" /etc/xdg/autostart/startup.desktop
 
-# 9. App & Shell Configs (Firefox, Fastfetch, Neofetch)
+# 9. App & Shell Configs
 mkdir -p /etc/firefox/policies /etc/skel/.config/fastfetch /etc/skel/.config/neofetch
 cp "$REPO/config/firefox_policies.json" /etc/firefox/policies/policies.json
 cp "$REPO/config/fastfetch.jsonc" /etc/skel/.config/fastfetch/config.jsonc
 cp "$REPO/config/neofetch.conf" /etc/skel/.config/neofetch/config.conf
 
-# 10. Installer Custom CSS (installer/tortuga.css)
+# 10. Installer Custom CSS
 if [ -f "$REPO/installer/tortuga.css" ]; then
   cp "$REPO/installer/tortuga.css" /usr/share/tortugalinux/branding/tortuga.css
   mkdir -p /etc/anaconda/product.d
